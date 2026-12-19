@@ -243,20 +243,52 @@
     ctx.globalCompositeOperation = "source-over";
   }
 
+  // iPhone Safari can refuse to play this muted video (Low Power Mode blocks autoplay) or pause it by itself,
+  // which left the ASCII stuck on the first frame. When that happens, step through the video by seeking:
+  // seeking needs no permission. Any later play() that works (e.g. on a tap) takes over again.
+  let stepping = false, seeking = false, lastT = -1, stuckSince = 0;
+  function tryPlay() {
+    if (still || document.hidden) return;
+    const p = video.play();
+    if (p) p.catch(() => { stepping = true; });
+  }
+  function step() {
+    if (seeking || video.readyState < 1 || !video.duration) return;
+    seeking = true;
+    const next = video.currentTime + 1 / FPS;
+    video.currentTime = next < video.duration - 0.05 ? next : 0;
+  }
+  video.addEventListener("seeked", () => { seeking = false; draw(); });
+  video.addEventListener("playing", () => { stepping = false; stuckSince = 0; });
+  video.addEventListener("pause", () => { if (!still && !video.ended) stepping = true; });
+
   function loop(now) {
     requestAnimationFrame(loop);
     if (now - last < 1000 / FPS) return;
-    last = now; draw();
+    last = now;
+    if (stepping) { step(); return; }
+    // playing but time isn't moving: treat it as refused and step instead
+    if (video.currentTime === lastT) {
+      if (!stuckSince) stuckSince = now;
+      else if (now - stuckSince > 1500) { stepping = true; stuckSince = 0; }
+    } else { lastT = video.currentTime; stuckSince = 0; }
+    draw();
   }
 
   setup();
   if (still) {
     video.removeAttribute("autoplay"); video.pause();
-    video.addEventListener("loadeddata", () => { video.currentTime = 20; }, { once: true });
+    const toStill = () => { video.currentTime = 20; };
+    if (video.readyState >= 1) toStill(); else video.addEventListener("loadedmetadata", toStill, { once: true });
     video.addEventListener("seeked", draw);
+    video.addEventListener("loadeddata", draw);
   } else {
-    video.play().catch(() => {});
+    tryPlay();
     requestAnimationFrame(loop);
+    // a tap is a user gesture, so Safari lets play() through even in Low Power Mode
+    for (const type of ["pointerdown", "touchend", "keydown"]) addEventListener(type, () => { if (video.paused) tryPlay(); }, { passive: true });
+    document.addEventListener("visibilitychange", () => { if (!document.hidden && video.paused) tryPlay(); });
+    addEventListener("pageshow", e => { if (e.persisted) tryPlay(); });
   }
   let pending, lastW = innerWidth;
   addEventListener("resize", () => {
