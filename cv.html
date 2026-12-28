@@ -12,7 +12,7 @@
 <style>
   @page { size: Letter; margin: 0.4in 0.55in; }
   * { box-sizing: border-box; }
-  body { margin: 0 auto; max-width: 7.3in; padding: 24px 16px; color: #111; background: #fff; font: 9.3pt/1.32 "Tiro Bangla", Georgia, serif; }
+  body { margin: 0 auto; max-width: 7.3in; padding: 24px 16px; color: #111; background: #fff; font: 9.3pt/1.32 "Tiro Bangla", Georgia, serif; word-spacing: .01px; /* WebKit measures this font's spaces too narrow without it, see index.html */ }
   @media print { body { padding: 0; max-width: none; } }
   a { color: inherit; text-underline-offset: 2px; text-decoration-thickness: .5px; }
   header { display: flex; justify-content: space-between; align-items: baseline; gap: 16px; flex-wrap: wrap; }
