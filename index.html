@@ -27,6 +27,7 @@
     margin: 0; padding: 0 20px; background: var(--bg); color: var(--body);
     font: 18px/1.65 "Tiro Bangla", Georgia, "Times New Roman", serif;
     -webkit-font-smoothing: antialiased;
+    word-spacing: .01px; /* WebKit under-measures this font's kerned spaces, so full lines overflowed and got clipped; any non-zero value fixes it */
   }
   main { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 48px; max-width: 1360px; margin: 0 auto; padding: 56px 0 48px; }
   .me { grid-column: 2; grid-row: 1; align-self: start; position: sticky; top: 56px; container-type: inline-size; text-align: center; }
